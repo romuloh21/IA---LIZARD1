@@ -1,0 +1,7 @@
+pip install fastapi uvicorn python-dotenv psycopg[binary] \
+            langchain langchain-ollama langchain-community \
+            qdrant-client pydantic
+
+.\.venv\Scripts\activate.ps1 
+Para rodar: python -m uvicorn app.main:app --reload --port 8010
+

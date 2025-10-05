@@ -91,3 +91,33 @@ def last_transaction(user_id: str):
             return None
         cols = [c.name for c in cur.description]
         return _row_to_dict(cols, row)
+
+def sum_total(user_id: str, dfrom, dto) -> float:
+    sql = """
+      SELECT COALESCE(SUM(valor), 0) AS total
+      FROM public.transacoes
+      WHERE usuario_ref = %s
+        AND data >= %s AND data < %s
+    """
+    with psycopg.connect(**PG) as conn, conn.cursor() as cur:
+        cur.execute(sql, (user_id, dfrom, dto))
+        row = cur.fetchone()
+        return _to_float(row[0] if row else 0)
+
+# Em tools/sql.py
+def get_top_categories(user_id: str, dfrom, dto, limit: int = 5):
+    sql = """
+        SELECT categoria, COALESCE(SUM(valor), 0) as total
+        FROM public.transacoes
+        WHERE usuario_ref = %s
+          AND data >= %s AND data < %s
+          AND valor < 0 -- Opcional: focar apenas em despesas
+        GROUP BY categoria
+        ORDER BY total ASC -- ASC pois despesas são negativas
+        LIMIT %s
+    """
+    with psycopg.connect(**PG) as conn, conn.cursor() as cur:
+        cur.execute(sql, (user_id, dfrom, dto, limit))
+        cols = [c.name for c in cur.description]
+        return [_row_to_dict(cols, r) for r in cur.fetchall()]
+    
